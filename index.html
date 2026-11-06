@@ -319,6 +319,7 @@
   .checks input{width:18px;height:18px;margin:0;accent-color:var(--red)}
   .sub{width:100%}
   .fnote{font-size:.72rem;color:var(--mist);margin-top:12px;text-align:center}
+  .qfail{display:none;background:#fff4f4;border:2px solid var(--red);color:var(--ink,#0b1a33);border-radius:10px;padding:14px 18px;margin-bottom:18px;font-size:.92rem;line-height:1.5}.qfail .btn{display:inline-block;margin-top:10px}
   .sent{display:none;background:var(--navy);color:#fff;border-radius:10px;padding:14px 18px;margin-bottom:18px;font-weight:600;font-size:.92rem}
   .sent b{color:var(--star)}
 
@@ -843,12 +844,13 @@
       </div>
       <div class="q-r">
         <div class="sent" id="sent"><b>Request sent.</b> We'll get back to you shortly — thank you!</div>
-        <form id="qform" action="https://formsubmit.co/chase@proctorindustries.com" method="POST">
-          <input type="hidden" name="_cc" value="HStrailers@yahoo.com">
-          <input type="hidden" name="_subject" value="QUOTE REQUEST — H&amp;S Trailer Sales &amp; Sheds website">
-          <input type="hidden" name="_template" value="table">
-          <input type="hidden" name="_captcha" value="false">
-          <input type="hidden" name="_next" id="qnext" value="">
+        <div class="qfail" id="qfail"><b>Our form is having trouble right now.</b> Please call or text us — we'll get you taken care of.<a class="btn red" href="tel:+13862885056">Call (386) 288-5056</a></div>
+        <form id="qform" action="https://api.web3forms.com/submit" method="POST">
+          <input type="hidden" name="access_key" value="af8c8488-7242-4e45-b33d-75a713111278">
+          <input type="hidden" name="subject" value="QUOTE REQUEST — H&amp;S Trailer Sales &amp; Sheds website">
+          <input type="hidden" name="from_name" value="H&amp;S Trailer Sales &amp; Sheds website">
+          <input type="hidden" name="redirect" id="qnext" value="">
+          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
           <div class="two">
             <div><label for="qn">Name</label><input id="qn" name="Name" type="text" required></div>
             <div><label for="qp">Phone</label><input id="qp" name="Phone" type="tel" required></div>
@@ -970,6 +972,16 @@
 
   // live form — FormSubmit → HStrailers@yahoo.com, returns here with a sent banner
   document.getElementById('qnext').value=location.origin+location.pathname+'?sent=1#quote';
+  // send in-page; if the form service doesn't answer in 12s, show call-us fallback instead of an error page
+  (function(){var f=document.getElementById('qform'),ok=document.getElementById('sent'),bad=document.getElementById('qfail'),b=f.querySelector('button[type=submit]');
+    f.addEventListener('submit',function(e){if(!window.fetch||!window.FormData)return;e.preventDefault();
+      var t=b.textContent;b.disabled=true;b.textContent='Sending…';bad.style.display='none';
+      var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},12000);
+      fetch(f.action,{method:'POST',body:new FormData(f),headers:{Accept:'application/json'},signal:ctl&&ctl.signal})
+        .then(function(r){return r.json()}).then(function(j){clearTimeout(tm);if(!j.success)throw 0;ok.style.display='block';f.reset();ok.scrollIntoView({behavior:'smooth',block:'center'})})
+        .catch(function(){clearTimeout(tm);bad.style.display='block';bad.scrollIntoView({behavior:'smooth',block:'center'})})
+        .then(function(){b.disabled=false;b.textContent=t});
+    });})();
   if(new URLSearchParams(location.search).has('sent')){document.getElementById('sent').style.display='block';}
 
   // duplicate marquee for seamless loop
@@ -978,4 +990,7 @@
 
   // reveal on scroll
   var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});
-  document.querySelec
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
+</script>
+</body>
+</html>
